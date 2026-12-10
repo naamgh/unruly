@@ -123,6 +123,7 @@ button,input,select{font:inherit;color:inherit}
 .dact{display:flex;flex-direction:column;gap:4px}
 .dact .btn{padding:4px 9px;font-size:12px}
 .dempty{font-size:12.5px;color:var(--mut);padding:6px 2px;margin:0}
+.sel{grid-column:1/-1;width:100%;background:#0b0b0e;border:1px solid var(--line);border-radius:10px;padding:7px 9px;color:var(--txt)}
 .ph-list{display:flex;flex-direction:column;gap:6px}
 .ph-row{display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;background:#0b0b0e;padding:4px}
 .ph-row.on{border-color:var(--acc)}
@@ -219,6 +220,7 @@ button,input,select{font:inherit;color:inherit}
     <p class="sub">Placed on the Jersey view and in mockup exports. PNG, WebP and SVG files keep their transparent backgrounds. You can also drop files onto the preview.</p>
     <div class="ph-list" id="phList"></div>
     <div class="grp" id="phCtrl" hidden>
+      <div class="sl"><label for="phBlend">Blend mode</label><span></span><select id="phBlend" class="sel"></select></div>
       <div id="phSliders" class="grp"></div>
       <div class="row"><button class="btn small" id="phFront" type="button">Centre on front</button><button class="btn small" id="phBack" type="button">Centre on back</button><button class="btn small" id="phTop" type="button">Bring to front</button></div>
     </div>
@@ -991,14 +993,65 @@ $("#zFit").addEventListener("click",()=>{fitJersey(); schedule();});
 
 const photos=[]; let selId=null, photoSeq=0;
 const selPhoto=()=>photos.find(p=>p.id===selId)||null;
+// Photo blend modes, in the order and groups image editors use.
+const BLENDS=[
+  ["Basic",[["normal","Normal"],["dissolve","Dissolve"]]],
+  ["Darken",[["darken","Darken"],["multiply","Multiply"],["color-burn","Colour Burn"],["linear-burn","Linear Burn"],["darker-color","Darker Colour"]]],
+  ["Lighten",[["lighten","Lighten"],["screen","Screen"],["color-dodge","Colour Dodge"],["linear-dodge","Linear Dodge (Add)"],["lighter-color","Lighter Colour"]]],
+  ["Contrast",[["overlay","Overlay"],["soft-light","Soft Light"],["hard-light","Hard Light"],["vivid-light","Vivid Light"],["linear-light","Linear Light"],["pin-light","Pin Light"],["hard-mix","Hard Mix"]]],
+  ["Inversion",[["difference","Difference"],["exclusion","Exclusion"],["subtract","Subtract"],["divide","Divide"]]],
+  ["Colour",[["hue","Hue"],["saturation","Saturation"],["color","Colour"],["luminosity","Luminosity"]]]];
+const BLEND_IDS=new Set(BLENDS.flatMap(g=>g[1].map(x=>x[0])));
+// Modes the canvas does itself; the rest are worked out per pixel in customBlend().
+const BLEND_NATIVE={normal:"source-over",darken:"darken",multiply:"multiply","color-burn":"color-burn",lighten:"lighten",screen:"screen",
+  "color-dodge":"color-dodge","linear-dodge":"lighter",overlay:"overlay","soft-light":"soft-light","hard-light":"hard-light",
+  difference:"difference",exclusion:"exclusion",hue:"hue",saturation:"saturation",color:"color",luminosity:"luminosity"};
+const clamp01=x=>x<0?0:x>1?1:x;
+const burnF=(b,x)=>b>=1?1:x<=0?0:1-Math.min(1,(1-b)/x), dodgeF=(b,x)=>b<=0?0:x>=1?1:Math.min(1,b/(1-x));
+const vivid=(b,x)=>x<=.5?burnF(b,2*x):dodgeF(b,2*(x-.5));
+const CHANNEL={
+  "linear-burn":(b,x)=>Math.max(0,b+x-1), "vivid-light":vivid, "linear-light":(b,x)=>clamp01(b+2*x-1),
+  "pin-light":(b,x)=>x<=.5?Math.min(b,2*x):Math.max(b,2*x-1), "hard-mix":(b,x)=>b+x>=1?1:0,
+  subtract:(b,x)=>Math.max(0,b-x), divide:(b,x)=>x<=0?1:Math.min(1,b/x)};
 function drawPhotos(){
   const v=curView;
   for(const p of photos){
-    const w=p.w*v.s, h=w*p.ar;
-    ctx.save(); ctx.translate(v.ox+p.x*v.s,v.oy+p.y*v.s); ctx.rotate(p.rot); ctx.globalAlpha=p.opacity;
+    const w=p.w*v.s, h=w*p.ar, mode=p.blend||"normal";
+    if(!BLEND_NATIVE[mode]){customBlend(p,v,w,h,mode); continue;}
+    ctx.save(); ctx.globalCompositeOperation=BLEND_NATIVE[mode];
+    ctx.translate(v.ox+p.x*v.s,v.oy+p.y*v.s); ctx.rotate(p.rot); ctx.globalAlpha=p.opacity;
     ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
     ctx.drawImage(p.img,-w/2,-h/2,w,h); ctx.restore();
   }
+}
+function customBlend(p,v,w,h,mode){
+  // Draw the photo alone into a scratch canvas over its bounding box, blend it with what is already
+  // there pixel by pixel, then draw the result back so the garment clip still applies.
+  const M=ctx.getTransform(), cx=v.ox+p.x*v.s, cy=v.oy+p.y*v.s, c=Math.cos(p.rot), sn=Math.sin(p.rot);
+  const pts=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([x,y])=>{const X=cx+x*c-y*sn, Y=cy+x*sn+y*c; return [M.a*X+M.c*Y+M.e, M.b*X+M.d*Y+M.f];});
+  const bx=Math.max(0,Math.floor(Math.min(...pts.map(q=>q[0])))), by=Math.max(0,Math.floor(Math.min(...pts.map(q=>q[1]))));
+  const ex=Math.min(ctx.canvas.width,Math.ceil(Math.max(...pts.map(q=>q[0])))), ey=Math.min(ctx.canvas.height,Math.ceil(Math.max(...pts.map(q=>q[1]))));
+  const bw=ex-bx, bh=ey-by; if(bw<=0||bh<=0)return;
+  const O=document.createElement("canvas"); O.width=bw; O.height=bh; const o=O.getContext("2d");
+  o.setTransform(M.a,M.b,M.c,M.d,M.e-bx,M.f-by); o.translate(cx,cy); o.rotate(p.rot);
+  o.imageSmoothingEnabled=true; o.imageSmoothingQuality="high"; o.drawImage(p.img,-w/2,-h/2,w,h);
+  const S=o.getImageData(0,0,bw,bh).data, dst=ctx.getImageData(bx,by,bw,bh), D=dst.data, op=p.opacity, fn=CHANNEL[mode];
+  for(let i=0,n=bw*bh;i<n;i++){
+    const k=i*4, a=S[k+3]/255*op; if(a<=0)continue;
+    const br=D[k]/255, bg=D[k+1]/255, bb=D[k+2]/255, sr=S[k]/255, sg=S[k+1]/255, sb=S[k+2]/255;
+    let rr,rg,rb,aa=a;
+    if(mode==="dissolve"){ // a steady per-pixel noise decides which pixels show the photo
+      const x=bx+i%bw, y=by+(i/bw|0); let hh=Math.imul(x*374761393^y*668265263,1274126177); hh^=hh>>>13;
+      if(((Math.imul(hh,1274126177)>>>0)/4294967296)>=a)continue; rr=sr; rg=sg; rb=sb; aa=1;
+    } else if(mode==="darker-color"||mode==="lighter-color"){
+      const ls=.3*sr+.59*sg+.11*sb, lb=.3*br+.59*bg+.11*bb, pickS=mode==="darker-color"?ls<lb:ls>lb;
+      rr=pickS?sr:br; rg=pickS?sg:bg; rb=pickS?sb:bb;
+    } else {rr=fn(br,sr); rg=fn(bg,sg); rb=fn(bb,sb);}
+    D[k]=(br+(rr-br)*aa)*255; D[k+1]=(bg+(rg-bg)*aa)*255; D[k+2]=(bb+(rb-bb)*aa)*255;
+    if(D[k+3]<255)D[k+3]=Math.max(D[k+3],aa*255);
+  }
+  o.putImageData(dst,0,0);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over"; ctx.drawImage(O,bx,by); ctx.restore();
 }
 function photoGeom(p){ // screen-space centre, half sizes, rotation helpers
   const cx=jv.ox+p.x*jv.s, cy=jv.oy+p.y*jv.s, hw=p.w*jv.s/2, hh=p.w*p.ar*jv.s/2, c=Math.cos(p.rot), sn=Math.sin(p.rot);
@@ -1037,7 +1090,7 @@ async function addFiles(files){
     try{await img.decode();}catch(e){URL.revokeObjectURL(url); toast(`${f.name} could not be opened here. Try saving it as PNG or JPG.`); continue;}
     const nw=img.naturalWidth||512, nh=img.naturalHeight||512, ar=nh/nw;
     const n=photos.length, w=ar<.6?260:ar>1.6?120:180;
-    photos.push({id:++photoSeq,name:f.name,url,img,ar,blob:f,x:330+(n%3)*25,y:250+(n%3)*25,w,rot:0,opacity:1});
+    photos.push({id:++photoSeq,name:f.name,url,img,ar,blob:f,blend:"normal",x:330+(n%3)*25,y:250+(n%3)*25,w,rot:0,opacity:1});
     selId=photoSeq;
   }
   if(P.view!=="jersey"){P.view="jersey"; syncUI();}
@@ -1142,7 +1195,12 @@ function phSlider(key,text,min,max,step,fmt,get,set){
 phSlider("w","Width",10,1200,5,v=>v+" mm",p=>Math.round(p.w),(p,v)=>p.w=v);
 phSlider("rot","Rotation",-180,180,1,v=>v+"°",p=>Math.round(p.rot*180/Math.PI),(p,v)=>p.rot=v*Math.PI/180);
 phSlider("op","Opacity",0,1,.01,v=>Math.round(v*100)+"%",p=>p.opacity,(p,v)=>p.opacity=v);
-function syncPhotoSliders(){const p=selPhoto(); $("#phCtrl").hidden=!p; if(!p)return;
+{const sel=$("#phBlend");
+  for(const [grp,items] of BLENDS){const og=document.createElement("optgroup"); og.label=grp;
+    for(const [id,label] of items){const o=document.createElement("option"); o.value=id; o.textContent=label; og.appendChild(o);} sel.appendChild(og);}
+  const onBlend=()=>{const p=selPhoto(); if(!p||p.blend===sel.value)return; p.blend=sel.value; schedule(); markDirty();};
+  sel.addEventListener("input",onBlend); sel.addEventListener("change",onBlend);}
+function syncPhotoSliders(){const p=selPhoto(); $("#phCtrl").hidden=!p; if(!p)return; $("#phBlend").value=p.blend||"normal";
   for(const k in phSl){const s=phSl[k], v=s.get(p); s.inp.value=v; s.out.textContent=s.fmt(v);}}
 function renderPhotoList(){
   const el=$("#phList"); el.innerHTML="";
@@ -1495,7 +1553,7 @@ function cleanPhoto(o){
   const src=typeof o.asset==="string"&&/^[A-Za-z0-9_-]{8,64}$/.test(o.asset)?{asset:o.asset}
     :typeof o.data==="string"&&/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/.test(o.data)?{data:o.data}:null;
   if(!src)return null;
-  return {...src,name:String(o.name||"Photo").slice(0,120),ar:n(o.ar,.01,100,1),x:n(o.x,-500,2000,330),y:n(o.y,-500,1500,250),w:n(o.w,10,1600,180),rot:n(o.rot,-Math.PI,Math.PI,0),opacity:n(o.opacity,0,1,1)};
+  return {...src,name:String(o.name||"Photo").slice(0,120),ar:n(o.ar,.01,100,1),x:n(o.x,-500,2000,330),y:n(o.y,-500,1500,250),w:n(o.w,10,1600,180),rot:n(o.rot,-Math.PI,Math.PI,0),opacity:n(o.opacity,0,1,1),blend:BLEND_IDS.has(o.blend)?o.blend:"normal"};
 }
 let db=null, uid=null, assetsApi=null, designsCol=null, designs=[], curId=null, dirty=false, saving=false;
 const dName=$("#dName"), dStatus=$("#dStatus");
@@ -1525,7 +1583,7 @@ async function uploadPhoto(p){
 async function designDoc(){
   const out=[];
   for(const p of photos){
-    const base={name:p.name,ar:p.ar,x:p.x,y:p.y,w:p.w,rot:p.rot,opacity:p.opacity};
+    const base={name:p.name,ar:p.ar,x:p.x,y:p.y,w:p.w,rot:p.rot,opacity:p.opacity,blend:p.blend||"normal"};
     if(assetsApi){await uploadPhoto(p); out.push({...base,asset:p.assetId}); continue;}
     // no file storage in this view: keep a smaller copy inside the design
     let b=await canvasBlob(p.img,700,"image/webp",.85); if(b&&b.size>110000)b=await canvasBlob(p.img,420,"image/webp",.8);
@@ -1560,7 +1618,7 @@ async function applyDesign(d,id){
       const q=cleanPhoto(raw); if(!q)continue;
       const url=q.asset?"/_blob/"+q.asset:q.data, img=new Image(); img.src=url;
       try{await img.decode();}catch(e){toast(`${q.name} could not be loaded.`); continue;}
-      photos.push({id:++photoSeq,name:q.name,url,img,ar:q.ar,assetId:q.asset||null,blob:null,x:q.x,y:q.y,w:q.w,rot:q.rot,opacity:q.opacity});
+      photos.push({id:++photoSeq,name:q.name,url,img,ar:q.ar,assetId:q.asset||null,blob:null,blend:q.blend,x:q.x,y:q.y,w:q.w,rot:q.rot,opacity:q.opacity});
     }
     buildStops(); syncUI(); renderPhotoList(); tileDirty=true; schedule(); updateInfo();
     updateStyleCard(); refreshThumbs();
@@ -1615,7 +1673,7 @@ $("#dToggle").addEventListener("click",()=>{const p=$("#dPanel"), open=p.hidden;
 $("#dFileSave").addEventListener("click",async()=>{
   const btn=$("#dFileSave"); btn.disabled=true; const old=btn.textContent; btn.textContent="Packing...";
   try{
-    const ph=[]; for(const p of photos)ph.push({name:p.name,ar:p.ar,x:p.x,y:p.y,w:p.w,rot:p.rot,opacity:p.opacity,data:await blobToDataURL(await photoBlob(p))});
+    const ph=[]; for(const p of photos)ph.push({name:p.name,ar:p.ar,x:p.x,y:p.y,w:p.w,rot:p.rot,opacity:p.opacity,blend:p.blend||"normal",data:await blobToDataURL(await photoBlob(p))});
     const settings={}; for(const k of DESIGN_KEYS)settings[k]=P[k];
     const name=(dName.value.trim()||"Untitled design").slice(0,60);
     const file=JSON.stringify({contour:1,name,savedAt:Date.now(),settings,photos:ph});
