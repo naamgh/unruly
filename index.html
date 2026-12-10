@@ -88,7 +88,7 @@ button,input,select{font:inherit;color:inherit}
 .sp[aria-pressed="true"]{color:var(--txt)}
 .sp[aria-pressed="true"] canvas{box-shadow:0 0 0 2px var(--txt)}
 #segAngle svg{width:16px;height:16px;display:block;margin:auto}
-.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
 .sw button{aspect-ratio:1;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px #ffffff22}
 .sw button[aria-pressed="true"]{border-color:var(--txt)}
 .crow{display:grid;grid-template-columns:30px 88px 1fr auto;gap:8px;align-items:center}
@@ -262,43 +262,49 @@ const PALS = [
   ["Graphite",    ["#050505","#262626","#6b6b6b","#bcbcbc","#f4f4f4"]],
   ["Fern",        ["#06120f","#0f3d36","#1b8f6a","#7dff9b","#f1ffd4"]],
   ["Glacier",     ["#07101f","#18407a","#4f8dff","#a8d0ff","#f2f8ff"]],
+  ["Walnut",      ["#1e140e","#4a2f20","#7a5236","#b08a64","#e8d8c0"]],
+  ["Sepia",       ["#1a1410","#3d3128","#6e5a48","#a8907a","#ece0d2"]],
+  ["Soft Opal",   ["#2e3a40","#8fd3c5","#b9a7e8","#e6dcf6","#ffffff"]],
+  ["Emerald Solar",["#03241a","#0a6b4a","#1fb57a","#ff8a1f","#ffd8a0"]],
+  ["Glow Lime",   ["#050607","#14181a","#2a3236","#b8ff1f","#ecffb0"]],
+  ["Acid Blue",   ["#03101a","#06304a","#0a7fa8","#38e8ff","#d8fbff"]],
 ];
 const STYLE_LIST=[
-  ["topo","Topo lines","Lines"],["flow","Flow lines","Lines"],["stripes","Warped stripes","Lines"],["linetone","Line halftone","Lines"],
-  ["bands","Colour bands","Shapes"],["camo","Camo","Shapes"],["digicamo","Digital camo","Shapes"],["cells","Cells","Shapes"],
+  ["stripes","Warped stripes","Lines"],["speed","Speed stripes","Lines"],["grid","Warped grid","Lines"],["route","Route trace","Lines"],["linetone","Line halftone","Lines"],
+  ["bands","Colour bands","Shapes"],["checker","Checkerboard","Shapes"],["camo","Camo","Shapes"],["digicamo","Digital camo","Shapes"],
   ["glow","Soft glow","Soft"],["smoke","Smoke","Soft"],["clouds","Clouds","Soft"],["mesh","Gradient mesh","Soft"],
-  ["halftone","Halftone","Texture"],["mosaic","Mosaic","Texture"],["marble","Marble","Texture"],["speckle","Speckle","Texture"]];
+  ["halftone","Halftone","Texture"],["marble","Marble","Texture"],["speckle","Speckle","Texture"]];
 const STYLE_BY=Object.fromEntries(STYLE_LIST.map(s=>[s[0],s]));
-const SVG_OK=new Set(["topo","bands","flow","stripes","halftone","camo","digicamo","mosaic","speckle"]);
+const SVG_OK=new Set(["stripes","speed","grid","route","bands","checker","halftone","camo","digicamo","speckle"]);
 // Which controls each style uses. A string replaces the control's default label.
 const CTRL={
-  topo:{detail:1,levels:1,swirl:1,lineMM:1,major:1},
-  flow:{detail:1,levels:"Lines per repeat",swirl:"Waviness",lineMM:1,angle:1},
   stripes:{detail:1,stripes:1,swirl:"Waviness",angle:1},
+  speed:{detail:1,stripes:1,swirl:"Waviness",angle:1},
+  grid:{detail:1,stripes:"Squares per repeat",swirl:"Warp",lineMM:1},
+  route:{detail:1,routes:1,swirl:1,lineMM:"Route thickness"},
   linetone:{detail:1,dotMM:"Line spacing",swirl:"Waviness",angle:1},
   bands:{detail:1,levels:"Number of bands",swirl:1,lineMM:"Outline thickness",major:1},
+  checker:{detail:1,stripes:"Squares per repeat",swirl:"Warp"},
   camo:{detail:1,swirl:1},
   digicamo:{detail:1,swirl:1,dotMM:"Pixel size"},
-  cells:{detail:"Cell density",swirl:"Wobble",lineMM:"Outline thickness"},
   glow:{detail:1,swirl:1}, smoke:{detail:1,swirl:1}, clouds:{detail:1,swirl:1}, mesh:{detail:1,swirl:1},
   halftone:{detail:1,swirl:1,dotMM:"Dot spacing"},
-  mosaic:{detail:1,swirl:1,dotMM:"Tile size",lineMM:"Grout width"},
   marble:{detail:1,swirl:"Turbulence",stripes:"Veins per repeat",lineMM:"Vein thickness"},
   speckle:{dotMM:"Chip spacing"},
 };
-const LINE_LABEL={mosaic:"Grout colour",marble:"Vein colour",cells:"Outline colour"};
+const LINE_LABEL={marble:"Vein colour",route:"Route colour"};
 const PRESETS={
-  topo:{levels:24,lineMM:.8,detail:3,swirl:.6},
-  flow:{levels:40,lineMM:1,detail:2,swirl:.8,angle:"d1"},
   stripes:{stripes:15,detail:2,swirl:.8,angle:"d1"},
+  speed:{stripes:14,detail:2,swirl:.3,angle:"d1"},
+  grid:{stripes:10,detail:2,swirl:.6,lineMM:1.2},
+  route:{routes:3,detail:2,swirl:.6,lineMM:2.5},
   linetone:{dotMM:6,detail:3,swirl:.4,angle:"h"},
   bands:{levels:10,lineMM:0,detail:2,swirl:.7},
+  checker:{stripes:8,detail:2,swirl:.6},
   camo:{detail:3,swirl:.8},
   digicamo:{detail:3,swirl:.8,dotMM:6},
-  cells:{detail:4,swirl:.6,lineMM:2},
   glow:{detail:2,swirl:1.1}, smoke:{detail:3,swirl:1.2}, clouds:{detail:3,swirl:.6}, mesh:{detail:1,swirl:.7},
   halftone:{detail:3,swirl:.6,dotMM:8},
-  mosaic:{detail:2,swirl:.7,dotMM:12,lineMM:1},
   marble:{detail:2,swirl:1,stripes:3,lineMM:.8},
   speckle:{dotMM:14},
 };
@@ -307,10 +313,10 @@ const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const rgb2hex=c=>"#"+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
 const mixWhite=(h,a)=>rgb2hex(hex2rgb(h).map(v=>v+(255-v)*a));
 
-const P={style:"topo", palIdx:0, cols:[...PALS[0][1]], line:mixWhite(PALS[0][1][4],.55), solid:PALS[0][1][0], major:true,
-  tileMM:300, dotMM:10, stripes:15, angle:"d1", levels:24, lineMM:.8, grain:0, seed:1+Math.floor(Math.random()*99999), offX:0, offY:0,
+const P={style:"bands", palIdx:0, cols:[...PALS[0][1]], line:mixWhite(PALS[0][1][4],.55), solid:PALS[0][1][0], major:true,
+  tileMM:300, dotMM:10, stripes:15, routes:3, angle:"d1", levels:24, lineMM:.8, grain:0, seed:1+Math.floor(Math.random()*99999), offX:0, offY:0,
   fade:"none", fadeStart:40, fadeEnd:85, panelW:600, panelH:750,
-  view:"repeat", edges:true, what:"tile", fmt:"png", dpi:150, mockBg:"transparent", dragMode:"pattern", ...PRESETS.topo};
+  view:"repeat", edges:true, what:"tile", fmt:"png", dpi:150, mockBg:"transparent", dragMode:"pattern", ...PRESETS.bands};
 
 /* ---------- seamless noise ---------- */
 function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -409,7 +415,9 @@ const modi=(a,m)=>((a%m)+m)%m;
 function phaseSpec(){
   const nc=P.cols.length, d=DIRS[P.angle]||DIRS.d1;
   if(P.style==="stripes"){const K=Math.max(nc,Math.round(P.stripes/nc)*nc); return {kx:d[0]*K,ky:d[1]*K,str:P.swirl*K*.45};}
-  if(P.style==="flow"){const K=P.levels; return {kx:d[0]*K,ky:d[1]*K,str:P.swirl*K*.45};}
+  if(P.style==="speed"){const K=Math.max(2,P.stripes); return {kx:d[0]*K,ky:d[1]*K,str:P.swirl*K*.3,K,ax:-d[1],ay:d[0]};}
+  if(P.style==="grid"){const K=Math.max(2,P.stripes); return {k:K,str:P.swirl*2};}
+  if(P.style==="checker"){const K=Math.max(2,Math.round(P.stripes/2)*2); return {k:K,str:P.swirl*2};} // even, so the checks meet across the seam
   if(P.style==="linetone"){const K=Math.max(2,Math.round(P.tileMM/P.dotMM)); return {kx:d[0]*K,ky:d[1]*K,str:P.swirl*2.5};}
   return {kx:P.stripes,ky:P.stripes,str:P.swirl*3};
 }
@@ -424,8 +432,12 @@ function prepare(R,N,ox,oy,opt){
       for(let i=0;i<N;i++){const im=(i+N-1)%N, ip=(i+1)%N, k=j*N+i;
         GX[k]=(G[j*N+ip]-G[j*N+im])/(2*step); GY[k]=(G[jp*N+i]-G[jm*N+i])/(2*step);}}
     return [GX,GY];};
-  const needG=/^(topo|bands|flow|stripes|linetone|marble)$/.test(style);
+  const needG=/^(bands|stripes|speed|grid|checker|route|linetone|marble)$/.test(style);
   const [GX,GY]=needG?grads(F):[null,null];
+  // a second independent field: the cross direction of the grid and checks, or the route lines
+  let F2=null,G2X=null,G2Y=null;
+  if(/^(grid|checker|route)$/.test(style)){F2=sampleGrid(N,0,0,"terrain",style==="route"?2:1); [G2X,G2Y]=grads(F2);}
+  const nRoutes=Math.max(1,Math.min(6,P.routes|0)), cpxmm=.125*R/P.tileMM;
   let LY=null;
   if(style==="camo"||style==="digicamo"){LY=[];
     for(let i=1;i<nc;i++){const Fi=sampleGrid(N,0,0,"terrain",i); LY.push(style==="camo"?[Fi,...grads(Fi)]:[Fi]);}}
@@ -461,7 +473,7 @@ function prepare(R,N,ox,oy,opt){
         let gx=0, gy=0;
         if(needG){gx=GX[a]*w00+GX[b]*w10+GX[c]*w01+GX[d]*w11; gy=GY[a]*w00+GY[b]*w10+GY[c]*w01+GY[d]*w11;}
         switch(style){
-          case "topo": case "bands":{
+          case "bands":{
             const gm=Math.sqrt(gx*gx+gy*gy)+1e-6, sI=v*L, fl=Math.floor(sI), fr=sI-fl, pd=(fr<.5?fr:1-fr)/(gm*L);
             if(style==="bands"){
               const nb=fr<.5?fl-1:fl+1; at(toU((fl+.5)/L)); const ar=tr,ag=tg,ab=tb; at(toU((nb+.5)/L));
@@ -469,14 +481,51 @@ function prepare(R,N,ox,oy,opt){
             } else {at(toU(v)); r=tr; g=tg; bb=tb;}
             if(lineOn){const idx=Math.round(sI), w=(P.major&&idx%5===0)?lw*1.9:lw; mix(ink,1-ss(w-.7,w+.7,pd));}
             break;}
-          case "stripes": case "flow": case "linetone":{
+          case "grid": case "checker":{
+            const v2=F2[a]*w00+F2[b]*w10+F2[c]*w01+F2[d]*w11, h2x=G2X[a]*w00+G2X[b]*w10+G2X[c]*w01+G2X[d]*w11, h2y=G2Y[a]*w00+G2Y[b]*w10+G2Y[c]*w01+G2Y[d]*w11;
+            const pu=ph.k*U+ph.str*(v-.5), pv=ph.k*V+ph.str*(v2-.5);
+            const gux=ph.k/R+ph.str*gx, guy=ph.str*gy, gvx=ph.str*h2x, gvy=ph.k/R+ph.str*h2y;
+            const mu=Math.sqrt(gux*gux+guy*guy)+1e-9, mv=Math.sqrt(gvx*gvx+gvy*gvy)+1e-9;
+            if(style==="grid"){
+              set(bg);
+              if(lineOn){const dd=Math.min(Math.abs(pu-Math.round(pu))/mu,Math.abs(pv-Math.round(pv))/mv); mix(ink,1-ss(lw-.7,lw+.7,dd));}
+            } else {
+              const fu=Math.floor(pu), fv=Math.floor(pv), par=modi(fu+fv,2), A=cols[0], B=cols[nc-1], ru=pu-fu, rv=pv-fv;
+              const dd=Math.min(Math.min(ru,1-ru)/mu,Math.min(rv,1-rv)/mv);
+              set(par?B:A); mix(par?A:B,.5*(1-ss(0,1.1,dd)));
+            }
+            break;}
+          case "speed":{
+            const p=ph.kx*U+ph.ky*V+ph.str*(v-.5), gpx=ph.kx/R+ph.str*gx, gpy=ph.ky/R+ph.str*gy, gm=Math.sqrt(gpx*gpx+gpy*gpy)+1e-9;
+            const bnd=Math.floor(p), fr=p-bnd, bk=modi(bnd,ph.K);
+            set(bg);
+            if(hash3(bk,1,31)<.62){
+              const th=.25+.6*hash3(bk,2,31), o=.05+(.9-th)*hash3(bk,3,31);
+              const al=(ph.ax*U+ph.ay*V)*3+hash3(bk,4,31)*3, sg=Math.floor(al), fa=al-sg;
+              if(hash3(bk,modi(sg,3),32)>.3){
+                const ga=3*Math.hypot(ph.ax,ph.ay)/R, dd=Math.min(Math.min(fr-o,o+th-fr)/gm,Math.min(fa-.03,.97-fa)/ga);
+                mix(cols[1+Math.floor(hash3(bk,5,31)*(nc-1))],cl(dd+.5));
+              }
+            }
+            break;}
+          case "route":{
+            at(.05+.85*cl(toU(v))); r=tr; g=tg; bb=tb;
+            if(opt.lines){
+              const gm=Math.sqrt(gx*gx+gy*gy)+1e-6, sI=v*20, pd=Math.abs(sI-Math.round(sI))/(gm*20); mix(ink,.22*(1-ss(cpxmm-.7,cpxmm+.7,pd)));
+              if(lineOn){
+                const v2=F2[a]*w00+F2[b]*w10+F2[c]*w01+F2[d]*w11, h2x=G2X[a]*w00+G2X[b]*w10+G2X[c]*w01+G2X[d]*w11, h2y=G2Y[a]*w00+G2Y[b]*w10+G2Y[c]*w01+G2Y[d]*w11;
+                const m2=Math.sqrt(h2x*h2x+h2y*h2y)+1e-6; let dmin=1e9;
+                for(let q=0;q<nRoutes;q++){const lv=.5+(q-(nRoutes-1)/2)*.12; dmin=Math.min(dmin,Math.abs(v2-lv)/m2);}
+                const cw=lw*1.7; mix(cols[0],1-ss(cw-.7,cw+.7,dmin)); mix(ink,1-ss(lw-.7,lw+.7,dmin));
+              }
+            }
+            break;}
+          case "stripes": case "linetone":{
             const p=ph.kx*U+ph.ky*V+ph.str*(style==="linetone"?v-.5:v);
             const px=ph.kx/R+ph.str*gx, py=ph.ky/R+ph.str*gy, gm=Math.sqrt(px*px+py*py)+1e-9;
             if(style==="stripes"){
               const fl=Math.floor(p), fr=p-fl, nb=fr<.5?fl-1:fl+1, pd=(fr<.5?fr:1-fr)/gm;
               set(cols[modi(fl,nc)]); mix(cols[modi(nb,nc)],.5*(1-ss(0,1.1,pd)));
-            } else if(style==="flow"){
-              const fr=p-Math.round(p), pd=Math.abs(fr)/gm; set(bg); if(lineOn)mix(ink,1-ss(lw-.7,lw+.7,pd));
             } else {
               const fr=p-Math.round(p), pd=Math.abs(fr)/gm, t=cl(toU(v)), hw=.5*t*.95/gm;
               set(bg); at(u0+(1-u0)*t); mixT(cl(hw-pd+.5));
@@ -501,24 +550,6 @@ function prepare(R,N,ox,oy,opt){
           case "digicamo":{
             const cu=(Math.floor(U*M)+.5)/M, cv=(Math.floor(V*M)+.5)/M; set(bg);
             for(let k=0;k<LY.length;k++)if(gridU(LY[k][0],cu,cv)>=CAMO_TH)set(cols[k+1]);
-            break;}
-          case "mosaic":{
-            const sx=Math.floor(U*M), sy=Math.floor(V*M); at(toU(gridU(F,(sx+.5)/M,(sy+.5)/M))); r=tr; g=tg; bb=tb;
-            if(lineOn){const fx=U*M-sx, fy=V*M-sy, e=Math.min(fx,1-fx,fy,1-fy)*cpx; mix(ink,cl(lw-e+.5));}
-            break;}
-          case "cells":{
-            const wu=U+(v-.5)*P.swirl*.8/C, wv=V+(gridU(F,U+.37,V+.61)-.5)*P.swirl*.8/C;
-            const cx=Math.floor(wu*C), cy=Math.floor(wv*C);
-            let d1=9,d2=9,p1x=0,p1y=0,p2x=0,p2y=0,id1=0,id2=0;
-            for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
-              const ci=cx+di, cj=cy+dj, wi=modi(ci,C), wj=modi(cj,C);
-              const qx=(ci+.15+.7*hash3(wi,wj,1))/C, qy=(cj+.15+.7*hash3(wi,wj,2))/C, dd=(wu-qx)*(wu-qx)+(wv-qy)*(wv-qy);
-              if(dd<d1){d2=d1;p2x=p1x;p2y=p1y;id2=id1; d1=dd;p1x=qx;p1y=qy;id1=wj*C+wi;}
-              else if(dd<d2){d2=dd;p2x=qx;p2y=qy;id2=wj*C+wi;}
-            }
-            const sep=Math.sqrt((p2x-p1x)*(p2x-p1x)+(p2y-p1y)*(p2y-p1y))+1e-9, edge=(d2-d1)/(2*sep)*R;
-            set(cols[Math.floor(hash3(id1,7,3)*nc)]);
-            if(lineOn)mix(ink,cl(lw-edge+.5)); else mix(cols[Math.floor(hash3(id2,7,3)*nc)],.5*(1-cl(edge)));
             break;}
           case "speckle":{
             set(bg);
@@ -625,18 +656,63 @@ function halftoneBody(T){
   return out;
 }
 function phaseBody(T){
-  // stripes and flow lines: the phase grows steadily across the tile, so sample it without wrapping
+  // warped stripes: the phase grows steadily across the tile, so sample it without wrapping
   const N=Math.max(320,Math.min(1024,P.detail*40)), g=N+1, f=fieldFn("terrain"), ph=phaseSpec(), sc=T/N, nc=P.cols.length;
   const G=new Float32Array(g*g); let mn=1e9,mx=-1e9;
   for(let j=0;j<g;j++)for(let i=0;i<g;i++){const p=ph.kx*i/N+ph.ky*j/N+ph.str*f(i/N,j/N); G[j*g+i]=p; if(p<mn)mn=p; if(p>mx)mx=p;}
   const k0=Math.floor(mn), k1=Math.floor(mx);
-  if(P.style==="flow"){
-    let d=""; for(let k=k0+1;k<=k1;k++)d+=pathD(march(G,g,g,k),sc,0);
-    return `<rect width="${T}" height="${T}" fill="${P.cols[0]}"/>`+(P.lineMM>0?strokeGroup(d,"",P.lineMM):"");
-  }
   const {Pd,gp}=padGrid(G,g);
   let out=`<rect width="${T}" height="${T}" fill="${P.cols[modi(k0,nc)]}"/>`;
   for(let k=k0+1;k<=k1;k++)out+=pathFill(pathD(march(Pd,gp,gp,k),sc,-1),P.cols[modi(k,nc)]);
+  return out;
+}
+function gridBody(T){
+  // grid lines and checks: two phases, one per direction, each bent by its own field
+  const ph=phaseSpec(), N=Math.max(320,Math.min(1024,ph.k*(P.style==="checker"?16:10))), g=N+1, sc=T/N;
+  const f1=fieldFn("terrain"), f2=fieldFn("terrain",1), PU=new Float32Array(g*g), PV=new Float32Array(g*g);
+  for(let j=0;j<g;j++)for(let i=0;i<g;i++){const u=i/N, v=j/N; PU[j*g+i]=ph.k*u+ph.str*(f1(u,v)-.5); PV[j*g+i]=ph.k*v+ph.str*(f2(u,v)-.5);}
+  const nc=P.cols.length;
+  if(P.style==="checker"){
+    // the product of two sines is positive on even squares and negative on odd ones
+    const C=new Float32Array(g*g); for(let k=0;k<g*g;k++)C[k]=-Math.sin(Math.PI*PU[k])*Math.sin(Math.PI*PV[k]);
+    const {Pd,gp}=padGrid(C,g);
+    return `<rect width="${T}" height="${T}" fill="${P.cols[0]}"/>`+pathFill(pathD(march(Pd,gp,gp,0),sc,-1),P.cols[nc-1]);
+  }
+  let d="";
+  for(const G of [PU,PV]){let mn=1e9,mx=-1e9; for(const v of G){if(v<mn)mn=v; if(v>mx)mx=v;}
+    for(let k=Math.floor(mn)+1;k<=Math.floor(mx);k++)d+=pathD(march(G,g,g,k),sc,0);}
+  return `<rect width="${T}" height="${T}" fill="${P.cols[0]}"/>`+(P.lineMM>0?strokeGroup(d,"",P.lineMM):"");
+}
+function speedBody(T){
+  // each colour's stripes become one filled shape: positive inside a dash, negative everywhere else
+  const ph=phaseSpec(), N=Math.max(320,Math.min(1024,ph.K*22)), g=N+1, sc=T/N, nc=P.cols.length, f=fieldFn("terrain");
+  const S=P.cols.slice(1).map(()=>new Float32Array(g*g).fill(-1));
+  for(let j=0;j<g;j++)for(let i=0;i<g;i++){
+    const U=i/N, V=j/N, p=ph.kx*U+ph.ky*V+ph.str*(f(U,V)-.5), bnd=Math.floor(p), fr=p-bnd, bk=modi(bnd,ph.K);
+    if(hash3(bk,1,31)>=.62)continue;
+    const th=.25+.6*hash3(bk,2,31), o=.05+(.9-th)*hash3(bk,3,31);
+    const al=(ph.ax*U+ph.ay*V)*3+hash3(bk,4,31)*3, sg=Math.floor(al), fa=al-sg;
+    if(hash3(bk,modi(sg,3),32)<=.3)continue;
+    S[Math.floor(hash3(bk,5,31)*(nc-1))][j*g+i]=Math.min(fr-o,o+th-fr,fa-.03,.97-fa);
+  }
+  let out=`<rect width="${T}" height="${T}" fill="${P.cols[0]}"/>`;
+  S.forEach((G,ci)=>{const {Pd,gp}=padGrid(G,g); out+=pathFill(pathD(march(Pd,gp,gp,0),sc,-1),P.cols[ci+1]);});
+  return out;
+}
+function routeBody(T){
+  // colour behind as an image; faint contours and the routes as vector lines
+  const img=render(1024,gridN(false),0,0,{lines:false,grain:false});
+  const c=document.createElement("canvas"); c.width=c.height=1024; c.getContext("2d").putImageData(img,0,0);
+  const N=Math.max(320,Math.min(1024,P.detail*40)), sc=T/N;
+  let out=`<image width="${T}" height="${T}" preserveAspectRatio="none" xlink:href="${c.toDataURL("image/png")}"/>`;
+  const A=wrappedGrid(N); let mn=1e9,mx=-1e9; for(const v of A.F){if(v<mn)mn=v; if(v>mx)mx=v;}
+  let d=""; for(let k=Math.floor(mn*20)+1;k<=Math.floor(mx*20);k++)d+=pathD(march(A.E,A.g,A.g,k/20),sc,0);
+  if(d)out+=`<path fill="none" stroke="${P.line}" stroke-opacity="0.22" stroke-width="0.25" d="${d}"/>`;
+  if(P.lineMM>0){
+    const B=wrappedGrid(N,"terrain",2), n=Math.max(1,Math.min(6,P.routes|0)); let rd="";
+    for(let q=0;q<n;q++)rd+=pathD(march(B.E,B.g,B.g,.5+(q-(n-1)/2)*.12),sc,0);
+    if(rd)out+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="${P.cols[0]}" stroke-width="${f2(P.lineMM*1.7)}" d="${rd}"/><path stroke="${P.line}" stroke-width="${f2(P.lineMM)}" d="${rd}"/></g>`;
+  }
   return out;
 }
 function camoBody(T){
@@ -647,8 +723,8 @@ function camoBody(T){
   return out;
 }
 function squaresBody(T){
-  // digital camo and mosaic: one flat square per cell; runs of equal colour are merged
-  const M=Math.max(2,Math.round(T/P.dotMM)), c=T/M, mosaic=P.style==="mosaic";
+  // digital camo: one flat square per cell; runs of equal colour are merged
+  const M=Math.max(2,Math.round(T/P.dotMM)), c=T/M, mosaic=false;
   const fs=mosaic?[fieldFn("terrain")]:P.cols.slice(1).map((_,k)=>fieldFn("terrain",k+1));
   const colAt=(i,j)=>{const u=(i+.5)/M, v=(j+.5)/M;
     if(mosaic)return rgb2hex(lutAt(toU(fs[0](u,v))));
@@ -680,25 +756,22 @@ function speckleBody(T){
 function tileBody(T){
   switch(P.style){
     case "halftone": return halftoneBody(T);
-    case "flow": case "stripes": return phaseBody(T);
+    case "stripes": return phaseBody(T);
+    case "speed": return speedBody(T);
+    case "grid": case "checker": return gridBody(T);
+    case "route": return routeBody(T);
     case "camo": return camoBody(T);
-    case "digicamo": case "mosaic": return squaresBody(T);
+    case "digicamo": return squaresBody(T);
     case "speckle": return speckleBody(T);
   }
-  // topo and bands
+  // colour bands
   const N=Math.max(320,Math.min(1024,P.detail*40)), L=P.levels, {F,E,g}=wrappedGrid(N), sc=T/N;
   let mn=1e9,mx=-1e9; for(const v of F){if(v<mn)mn=v; if(v>mx)mx=v;}
   const k0=Math.floor(mn*L), k1=Math.floor(mx*L);
   let out="";
-  if(P.style==="bands"){
-    out+=`<rect width="${T}" height="${T}" fill="${bandHex(k0)}"/>`;
-    const {Pd,gp}=padGrid(E,g);
-    for(let k=k0+1;k<=k1;k++)out+=pathFill(pathD(march(Pd,gp,gp,k/L),sc,-1),bandHex(k));
-  } else {
-    const img=render(1024,gridN(false),0,0,{lines:false,grain:false});
-    const c=document.createElement("canvas"); c.width=c.height=1024; c.getContext("2d").putImageData(img,0,0);
-    out+=`<image width="${T}" height="${T}" preserveAspectRatio="none" xlink:href="${c.toDataURL("image/png")}"/>`;
-  }
+  out+=`<rect width="${T}" height="${T}" fill="${bandHex(k0)}"/>`;
+  {const {Pd,gp}=padGrid(E,g);
+    for(let k=k0+1;k<=k1;k++)out+=pathFill(pathD(march(Pd,gp,gp,k/L),sc,-1),bandHex(k));}
   if(P.lineMM>0){
     let minor="", major="";
     for(let k=k0+1;k<=k1;k++){const d=pathD(march(E,g,g,k/L),sc,0); if(P.major&&k%5===0)major+=d; else minor+=d;}
@@ -1248,6 +1321,7 @@ slider(slP,"tileMM","Repeat size",100,1800,10,v=>v+" mm",invalidate);
 slider(slP,"detail","Shapes per repeat",1,16,1,String,invalidate);
 slider(slP,"levels","Number of lines",4,120,1,String,invalidate);
 slider(slP,"stripes","Stripes per repeat",2,60,1,String,invalidate);
+slider(slP,"routes","Number of routes",1,6,1,String,invalidate);
 slider(slP,"swirl","Swirl",0,2,.01,v=>Math.round(v*50)+"%",invalidate);
 slider(slP,"lineMM","Line thickness",0,4,.1,v=>v===0?"Off":v.toFixed(1)+" mm",invalidate);
 slider(slP,"dotMM","Dot spacing",3,40,1,v=>v+" mm",invalidate);
@@ -1277,6 +1351,7 @@ function surprise(){
   if(pr.levels)P.levels=Math.round(pr.levels*rnd(.7,1.4));
   if(pr.dotMM)P.dotMM=Math.round(pr.dotMM*rnd(.7,1.5));
   if(pr.stripes)P.stripes=Math.max(2,Math.round(pr.stripes*rnd(.6,1.6)));
+  if(pr.routes)P.routes=1+Math.floor(Math.random()*5);
   if(!SVG_OK.has(st)&&P.fmt==="svg")P.fmt="png";
   buildStops(); shuffle();
 }
@@ -1291,7 +1366,7 @@ function exportSize(){
 function updateInfo(){
   const {w,h,pw,ph}=exportSize(), lines=!!CTRL[P.style].lineMM;
   let t;
-  if(P.fmt==="svg") t=`SVG, ${w} x ${h} mm. `+(P.style==="topo"?"Lines are vector. The colour gradient behind them is an embedded image.":"Fully vector, every shape can be edited and recoloured.");
+  if(P.fmt==="svg") t=`SVG, ${w} x ${h} mm. `+(P.style==="route"?"Lines are vector. The colour gradient behind them is an embedded image.":"Fully vector, every shape can be edited and recoloured.");
   else {t=`PNG, ${pw} x ${ph} px (${w} x ${h} mm at ${P.dpi} dpi).`;
     if(pw>16000||ph>16000||pw*ph>150e6)t+=" Too big for the browser. Lower the dpi or size.";
     else if(pw*ph>50e6)t+=" Large file, it may take a minute.";}
@@ -1306,7 +1381,7 @@ function syncUI(){
   [...swEl.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===P.palIdx)));
   for(const k in slMap){const s=slMap[k]; s.inp.value=P[k]; s.out.textContent=s.fmt(P[k]);}
   const ct=CTRL[P.style];
-  for(const k of ["detail","levels","stripes","swirl","lineMM","dotMM"]){const s=slMap[k]; s.w.hidden=!ct[k]; s.lab.textContent=typeof ct[k]==="string"?ct[k]:s.def;}
+  for(const k of ["detail","levels","stripes","routes","swirl","lineMM","dotMM"]){const s=slMap[k]; s.w.hidden=!ct[k]; s.lab.textContent=typeof ct[k]==="string"?ct[k]:s.def;}
   $("#angleWrap").hidden=!ct.angle; $("#majorWrap").hidden=!ct.major; lineField.hidden=!ct.lineMM;
   lineField.querySelector(".clab").textContent=LINE_LABEL[P.style]||"Line colour";
   updateStyleCard();
@@ -1396,8 +1471,8 @@ async function exportMockup(btn){
 }
 
 /* ---------- saved designs ---------- */
-const DESIGN_KEYS=["style","palIdx","cols","line","solid","major","tileMM","dotMM","stripes","angle","levels","lineMM","detail","swirl","grain","seed","offX","offY","fade","fadeStart","fadeEnd","panelW","panelH","mockBg"];
-const NUM_RANGE={palIdx:[-1,PALS.length-1],tileMM:[100,1800],dotMM:[3,40],stripes:[2,60],levels:[4,120],lineMM:[0,4],detail:[1,16],swirl:[0,2],grain:[0,1],seed:[1,999999],offX:[0,1],offY:[0,1],fadeStart:[0,95],fadeEnd:[5,100],panelW:[100,1500],panelH:[100,1500]};
+const DESIGN_KEYS=["routes","style","palIdx","cols","line","solid","major","tileMM","dotMM","stripes","angle","levels","lineMM","detail","swirl","grain","seed","offX","offY","fade","fadeStart","fadeEnd","panelW","panelH","mockBg"];
+const NUM_RANGE={palIdx:[-1,PALS.length-1],tileMM:[100,1800],dotMM:[3,40],stripes:[2,60],routes:[1,6],levels:[4,120],lineMM:[0,4],detail:[1,16],swirl:[0,2],grain:[0,1],seed:[1,999999],offX:[0,1],offY:[0,1],fadeStart:[0,95],fadeEnd:[5,100],panelW:[100,1500],panelH:[100,1500]};
 const HEX=/^#[0-9a-f]{6}$/i;
 // Saved data is read back as plain values only: every field is checked and clamped before use.
 function cleanSettings(o){

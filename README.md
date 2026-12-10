@@ -6,7 +6,8 @@ Open `index.html` in a browser. Everything runs in the page, with no build step.
 
 ## What it does
 
-- 16 pattern styles in four groups: Lines (topo, flow lines, warped stripes, line halftone), Shapes (colour bands, camo, digital camo, cells), Soft (soft glow, smoke, clouds, gradient mesh) and Texture (halftone, mosaic, marble, speckle)
+- 16 pattern styles in four groups: Lines (warped stripes, speed stripes, warped grid, route trace, line halftone), Shapes (colour bands, checkerboard, camo, digital camo), Soft (soft glow, smoke, clouds, gradient mesh) and Texture (halftone, marble, speckle)
+- 16 palette presets, including earthy and neon sets drawn from current Australian cycling kit trends
 - Every repeat tile is seamless, sized in millimetres from 100 to 1800 mm
 - Custom colours by hex code, with a built-in colour picker
 - Fade to a solid colour toward the bottom, top or sides
